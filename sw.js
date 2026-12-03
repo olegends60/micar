@@ -1,40 +1,42 @@
 // Service Worker para "Venta de jabon micar"
-// Permite que la app funcione sin internet / sin datos móviles después de la primera visita.
+// Hace que la app abra SIN internet, SIN datos móviles y RÁPIDO aunque haya poca señal.
 //
-// IMPORTANTE: este archivo debe subirse al mismo lugar (misma carpeta) que index.html y
-// manifest.json, y debe registrarse como 'sw.js' (una URL normal), nunca como blob:,
-// porque Chrome rechaza explícitamente registrar Service Workers desde blob: URLs.
+// IMPORTANTE: este archivo debe estar en la misma carpeta que index.html y manifest.json.
 
 // Cambia este número cada vez que subas una versión nueva de index.html para que los celulares la reciban.
-const CACHE_NAME = 'pos-micar-v7';
+const PREFIJO = 'pos-micar-';
+const CACHE_NAME = PREFIJO + 'v8';
 
-// Archivos base de la app que se guardan de inmediato al instalar el Service Worker.
-// IMPORTANTE: si alguno de estos nombres no coincide EXACTO con el archivo subido
-// (mayúsculas/minúsculas, guiones, extensión), falla la instalación completa del
-// Service Worker y el modo sin conexión no queda activado.
-// Archivos obligatorios (si falta uno, no se activa el modo sin conexión).
+// Si el internet no contesta en este tiempo (poca señal), se abre la copia guardada en el celular.
+const ESPERA_MAXIMA_MS = 3000;
+
+// Obligatorios: si falta uno, no se activa el modo sin conexión.
 const APP_SHELL = [
   './',
   'index.html',
   'manifest.json'
 ];
 
-// Íconos opcionales: si todavía no están subidos, NO deben tumbar la instalación.
-const ICONOS_OPCIONALES = [
+// Opcionales: se guardan si se pueden, pero si fallan NO tumban la instalación.
+const OPCIONALES = [
   'icon-192.png',
   'icon-512.png',
   'apple-touch-icon.png',
   'favicon-32.png',
   'favicon-16.png',
   'icon-maskable-192.png',
-  'icon-maskable-512.png'
+  'icon-maskable-512.png',
+  // Librería para generar los PDF (se guarda para poder descargar reportes sin internet)
+  'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(APP_SHELL).then(() =>
-        Promise.all(ICONOS_OPCIONALES.map((url) => cache.add(url).catch(() => null)))
+        Promise.all(OPCIONALES.map((url) =>
+          cache.add(new Request(url, { mode: 'cors' })).catch(() => null)
+        ))
       ))
       .then(() => self.skipWaiting())
   );
@@ -44,46 +46,60 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith('pos-micar-') && k !== CACHE_NAME).map((k) => caches.delete(k))
+        keys.filter((k) => k.startsWith(PREFIJO) && k !== CACHE_NAME).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
 });
 
-// Estrategia: responder desde la caché de inmediato (rápido y funciona sin internet),
-// y en paralelo ir a la red para actualizar la caché para la próxima vez.
+function guardarEnCache(request, response) {
+  if (response && response.status === 200) {
+    const copia = response.clone();
+    caches.open(CACHE_NAME).then((cache) => cache.put(request, copia));
+  }
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  // La página principal: primero internet (para recibir cambios al momento) y, sin internet, la copia guardada.
+  // LA PÁGINA PRINCIPAL:
+  // - Con buen internet: abre la versión más nueva (así llegan solos los cambios).
+  // - Con poca señal: si el internet no contesta en 3 segundos, abre la copia guardada.
+  // - Sin internet ni datos: abre la copia guardada al instante.
+  // En los dos últimos casos la versión nueva se sigue bajando por detrás para la próxima vez.
   if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copia = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match(event.request).then((r) => r || caches.match('index.html')))
-    );
+    event.respondWith((async () => {
+      const copiaGuardada = await caches.match(event.request, { ignoreSearch: true })
+        || await caches.match('index.html')
+        || await caches.match('./');
+
+      const desdeInternet = fetch(event.request).then((r) => guardarEnCache(event.request, r));
+      event.waitUntil(desdeInternet.catch(() => null));
+
+      if (!copiaGuardada) return desdeInternet; // primera visita: no hay de otra
+
+      const tiempoAgotado = new Promise((resolve) => setTimeout(() => resolve(copiaGuardada), ESPERA_MAXIMA_MS));
+      return Promise.race([
+        desdeInternet.then((r) => (r && r.ok ? r : copiaGuardada)).catch(() => copiaGuardada),
+        tiempoAgotado
+      ]);
+    })());
     return;
   }
 
+  // LO DEMÁS (íconos, librería de PDF...): primero la copia guardada (al instante) y
+  // por detrás se actualiza desde internet para la próxima vez.
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchAndUpdate = fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copia = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || fetchAndUpdate;
+    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
+      const desdeInternet = fetch(event.request)
+        .then((r) => guardarEnCache(event.request, r))
+        .catch(() => cachedResponse || Response.error());
+      if (cachedResponse) {
+        event.waitUntil(desdeInternet.catch(() => null));
+        return cachedResponse;
+      }
+      return desdeInternet;
     })
   );
 });

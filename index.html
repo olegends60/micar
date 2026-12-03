@@ -25,7 +25,9 @@
   <link rel="manifest" href="manifest.json">
 
   <!-- Generador Directo de PDF -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- "defer": se descarga por detrás SIN detener la apertura de la app (importante con poca señal).
+       "crossorigin": permite que el modo sin conexión la guarde para hacer PDF sin internet. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer crossorigin="anonymous"></script>
 
   <style>
     :root {
@@ -2086,6 +2088,9 @@
     }
 
     function generarPDFDesdeHTML(htmlContent, filename) {
+      if (typeof html2pdf === 'undefined') {
+        return alert('Todavía no se descarga la herramienta para hacer PDF. Abre la app una vez con internet o datos y vuelve a intentarlo; después ya funciona sin internet.');
+      }
       const wrapperFuera = document.createElement('div');
       wrapperFuera.style.position = 'fixed';
       wrapperFuera.style.top = '0';
