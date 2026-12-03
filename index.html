@@ -754,13 +754,13 @@
       'Accesorios de Hogar y Jardín'
     ];
 
-    let productos = JSON.parse(localStorage.getItem('pos_prods')) || productosBase;
-    let promos = JSON.parse(localStorage.getItem('pos_promos')) || [];
-    let otros = JSON.parse(localStorage.getItem('pos_otros')) || otrosBase;
-    let productosCasa = JSON.parse(localStorage.getItem('pos_productos_casa')) || [];
+    let productos = JSON.parse(localStorage.getItem('micar_prods')) || productosBase;
+    let promos = JSON.parse(localStorage.getItem('micar_promos')) || [];
+    let otros = JSON.parse(localStorage.getItem('micar_otros')) || otrosBase;
+    let productosCasa = JSON.parse(localStorage.getItem('micar_productos_casa')) || [];
 
-    let cuentas = JSON.parse(localStorage.getItem('pos_cuentas')) || [];
-    let archivoSemana = JSON.parse(localStorage.getItem('pos_archivo_semana')) || [];
+    let cuentas = JSON.parse(localStorage.getItem('micar_cuentas')) || [];
+    let archivoSemana = JSON.parse(localStorage.getItem('micar_archivo_semana')) || [];
     let carrito = [];
     let casaExpandido = false; // si la lista completa de "Productos del hogar" está desplegada en Caja
 
@@ -876,7 +876,7 @@
 
     function verificarReinicioDiario() {
       const hoyStr = fechaLocalISO();
-      const ultimaFecha = localStorage.getItem('pos_ultima_fecha');
+      const ultimaFecha = localStorage.getItem('micar_ultima_fecha');
 
       if (ultimaFecha && ultimaFecha !== hoyStr) {
         // La semana es de lunes a domingo; se reinicia justo cuando empieza el lunes (12am).
@@ -894,9 +894,9 @@
             archivoSemana.unshift({ fecha: ultimaFecha, cuentas: cuentasAyer });
           }
         }
-        localStorage.setItem('pos_archivo_semana', JSON.stringify(archivoSemana));
+        localStorage.setItem('micar_archivo_semana', JSON.stringify(archivoSemana));
       }
-      localStorage.setItem('pos_ultima_fecha', hoyStr);
+      localStorage.setItem('micar_ultima_fecha', hoyStr);
     }
 
     // CAJA Y VENTAS
@@ -1124,7 +1124,7 @@
         cambio: pago - total
       });
 
-      localStorage.setItem('pos_cuentas', JSON.stringify(cuentas));
+      localStorage.setItem('micar_cuentas', JSON.stringify(cuentas));
 
       vaciarCarrito();
       renderHistorialHoy();
@@ -1189,7 +1189,7 @@
       const idxReal = indicesReales[idx];
       if (idxReal !== undefined) {
         cuentas.splice(idxReal, 1);
-        localStorage.setItem('pos_cuentas', JSON.stringify(cuentas));
+        localStorage.setItem('micar_cuentas', JSON.stringify(cuentas));
         renderHistorialHoy();
         actualizarStats();
       }
@@ -1298,7 +1298,7 @@
         productos.push({ id: Date.now(), nombre, precio, ganancia });
       }
 
-      localStorage.setItem('pos_prods', JSON.stringify(productos));
+      localStorage.setItem('micar_prods', JSON.stringify(productos));
       cancelarEdicionProd();
       renderInventario();
       renderVentas();
@@ -1346,7 +1346,7 @@
 
     function eliminarProd(id) {
       productos = productos.filter(p => p.id !== id);
-      localStorage.setItem('pos_prods', JSON.stringify(productos));
+      localStorage.setItem('micar_prods', JSON.stringify(productos));
       renderInventario();
       renderVentas();
     }
@@ -1379,12 +1379,12 @@
           if (Array.isArray(data.cuentas)) cuentas = data.cuentas;
           if (Array.isArray(data.archivoSemana)) archivoSemana = data.archivoSemana;
 
-          localStorage.setItem('pos_prods', JSON.stringify(productos));
-          localStorage.setItem('pos_promos', JSON.stringify(promos));
-          localStorage.setItem('pos_otros', JSON.stringify(otros));
-          localStorage.setItem('pos_productos_casa', JSON.stringify(productosCasa));
-          localStorage.setItem('pos_cuentas', JSON.stringify(cuentas));
-          localStorage.setItem('pos_archivo_semana', JSON.stringify(archivoSemana));
+          localStorage.setItem('micar_prods', JSON.stringify(productos));
+          localStorage.setItem('micar_promos', JSON.stringify(promos));
+          localStorage.setItem('micar_otros', JSON.stringify(otros));
+          localStorage.setItem('micar_productos_casa', JSON.stringify(productosCasa));
+          localStorage.setItem('micar_cuentas', JSON.stringify(cuentas));
+          localStorage.setItem('micar_archivo_semana', JSON.stringify(archivoSemana));
 
           renderVentas();
           renderInventario();
@@ -1423,12 +1423,12 @@
           archivoSemana = [];
           carrito = [];
 
-          localStorage.setItem('pos_prods', JSON.stringify(productos));
-          localStorage.setItem('pos_promos', JSON.stringify(promos));
-          localStorage.setItem('pos_otros', JSON.stringify(otros));
-          localStorage.setItem('pos_productos_casa', JSON.stringify(productosCasa));
-          localStorage.setItem('pos_cuentas', JSON.stringify(cuentas));
-          localStorage.setItem('pos_archivo_semana', JSON.stringify(archivoSemana));
+          localStorage.setItem('micar_prods', JSON.stringify(productos));
+          localStorage.setItem('micar_promos', JSON.stringify(promos));
+          localStorage.setItem('micar_otros', JSON.stringify(otros));
+          localStorage.setItem('micar_productos_casa', JSON.stringify(productosCasa));
+          localStorage.setItem('micar_cuentas', JSON.stringify(cuentas));
+          localStorage.setItem('micar_archivo_semana', JSON.stringify(archivoSemana));
 
           renderVentas();
           renderInventario();
@@ -1468,7 +1468,7 @@
         promos.push({ id: Date.now(), nombre, desc, precio, ganancia });
       }
 
-      localStorage.setItem('pos_promos', JSON.stringify(promos));
+      localStorage.setItem('micar_promos', JSON.stringify(promos));
       cancelarEdicionPromo();
       renderPromos();
       renderVentas();
@@ -1519,7 +1519,7 @@
 
     function eliminarPromo(id) {
       promos = promos.filter(p => p.id !== id);
-      localStorage.setItem('pos_promos', JSON.stringify(promos));
+      localStorage.setItem('micar_promos', JSON.stringify(promos));
       renderPromos();
       renderVentas();
     }
@@ -1542,7 +1542,7 @@
         otros.push({ id: Date.now(), nombre, precio, ganancia });
       }
 
-      localStorage.setItem('pos_otros', JSON.stringify(otros));
+      localStorage.setItem('micar_otros', JSON.stringify(otros));
       cancelarEdicionOtro();
       renderOtros();
       renderVentas();
@@ -1590,7 +1590,7 @@
 
     function eliminarOtro(id) {
       otros = otros.filter(o => o.id !== id);
-      localStorage.setItem('pos_otros', JSON.stringify(otros));
+      localStorage.setItem('micar_otros', JSON.stringify(otros));
       renderOtros();
       renderVentas();
     }
@@ -1619,7 +1619,7 @@
         productosCasa.push({ id: Date.now(), nombre, categoria, precio, ganancia });
       }
 
-      localStorage.setItem('pos_productos_casa', JSON.stringify(productosCasa));
+      localStorage.setItem('micar_productos_casa', JSON.stringify(productosCasa));
       cancelarEdicionProductoCasa();
       renderCasaAdmin();
       renderProductosCasaVenta();
@@ -1674,7 +1674,7 @@
 
     function eliminarProductoCasa(id) {
       productosCasa = productosCasa.filter(p => p.id !== id);
-      localStorage.setItem('pos_productos_casa', JSON.stringify(productosCasa));
+      localStorage.setItem('micar_productos_casa', JSON.stringify(productosCasa));
       renderCasaAdmin();
       renderProductosCasaVenta();
     }

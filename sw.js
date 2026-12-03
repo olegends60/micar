@@ -5,7 +5,7 @@
 
 // Cambia este número cada vez que subas una versión nueva de index.html para que los celulares la reciban.
 const PREFIJO = 'pos-micar-';
-const CACHE_NAME = PREFIJO + 'v8';
+const CACHE_NAME = PREFIJO + 'v9';
 
 // Si el internet no contesta en este tiempo (poca señal), se abre la copia guardada en el celular.
 const ESPERA_MAXIMA_MS = 3000;
